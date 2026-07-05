@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Algorithm Demonstrator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #12141c;
+    --surface: #1a1d29;
+    --surface-alt: #20242f;
+    --border: #2a2e3d;
+    --text: #e7e4dd;
+    --text-dim: #8b8fa3;
+    --accent: #e0a458;
+    --accent-2: #5fa8a0;
+    --accent-3: #c4574b;
+    --success: #2e6e45;
+    --btn-color: #4db833;
+    --btn-color-hover: #3d9926;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    height: 100vh;
+    overflow: hidden;
+  }
+  .app { display: flex; flex-direction: column; height: 100vh; }
+
+  header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  header h1 {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 17px;
+    letter-spacing: 0.02em;
+    margin: 0;
+  }
+  header h1 span { color: var(--accent); }
+  header .tagline {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11.5px;
+    color: var(--text-dim);
+  }
+
+  .body-row { display: flex; flex: 1; min-height: 0; }
+
+  /* ---------- Sidebar ---------- */
+  nav.sidebar {
+    width: 208px;
+    border-right: 1px solid var(--border);
+    padding: 16px 10px;
+    overflow-y: auto;
+    flex-shrink: 0;
+  }
+  .cat-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+    color: var(--text-dim);
+    padding: 6px 10px 4px;
+    text-transform: uppercase;
+  }
+  .algo-btn {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: none;
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 13.5px;
+    padding: 8px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    margin-bottom: 1px;
+  }
+  .algo-btn:hover { background: var(--surface-alt); }
+  .algo-btn.active {
+    background: var(--surface-alt);
+    color: var(--accent);
+    font-weight: 500;
+    box-shadow: inset 2px 0 0 var(--accent);
+  }
+  .algo-btn .complexity {
+    display: block;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    color: var(--text-dim);
+    margin-top: 1px;
+  }
+  .algo-btn.active .complexity { color: var(--accent-2); }
+
+  /* ---------- Main ---------- */
+  main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 20px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+  .ctrl-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    padding: 6px 12px;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  .ctrl-btn:hover { background: var(--surface-alt); border-color: var(--btn-color); }
+  .ctrl-btn.primary { background: var(--btn-color); border-color: var(--btn-color); color: #ffffff; font-weight: 600; }
+  .ctrl-btn.primary:hover { background: var(--btn-color-hover); border-color: var(--btn-color-hover); filter: none; }
+  .ctrl-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .speed-wrap { display: flex; align-items: center; gap: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; color: var(--text-dim); }
+  .speed-wrap input[type=range] { width: 90px; accent-color: var(--accent); }
+
+  .target-wrap { display: flex; align-items: center; gap: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--text-dim); margin-left: auto; }
+  .target-wrap input {
+    width: 56px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    padding: 5px 7px;
+    border-radius: 4px;
+  }
+  .step-counter { font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; color: var(--text-dim); }
+
+  .stage {
+    flex: 1.15;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 24px;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .trace {
+    flex: 1;
+    display: flex;
+    border-top: 1px solid var(--border);
+    min-height: 0;
+  }
+  .pseudocode {
+    flex: 1.1;
+    overflow-y: auto;
+    padding: 14px 0;
+    border-right: 1px solid var(--border);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12.5px;
+    line-height: 1.9;
+  }
+  .pseudocode .pc-line {
+    padding: 1px 20px;
+    color: var(--text-dim);
+    white-space: pre;
+  }
+  .pseudocode .pc-line.active {
+    color: var(--text);
+    background: rgba(224, 164, 88, 0.12);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+  .info {
+    flex: 1;
+    padding: 14px 20px;
+    overflow-y: auto;
+  }
+  .info .desc {
+    font-size: 13.5px;
+    line-height: 1.55;
+    margin-bottom: 12px;
+    min-height: 42px;
+  }
+  .info .desc .hl { color: var(--accent); font-family: 'IBM Plex Mono', monospace; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--text-dim); }
+  .legend .dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+
+  /* ---------- Array bars ---------- */
+  .bars { display: flex; align-items: flex-end; gap: 6px; height: 100%; width: 100%; max-width: 720px; justify-content: center; }
+  .bar-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; flex: 1; max-width: 64px; }
+  .bar {
+    width: 100%;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: 3px 3px 0 0;
+    transition: background 0.15s, border-color 0.15s;
+    position: relative;
+  }
+  .bar.compare { background: rgba(95,168,160,0.25); border-color: var(--accent-2); }
+  .bar.active { background: rgba(224,164,88,0.28); border-color: var(--accent); }
+  .bar.swap { background: rgba(196,87,75,0.3); border-color: var(--accent-3); }
+  .bar.sorted { background: rgba(110,155,122,0.25); border-color: var(--success); }
+  .bar-idx { font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: var(--text-dim); margin-top: 6px; }
+  .bar-val { font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; color: var(--text); margin-bottom: 4px; }
+  .bar-marker { position: absolute; top: -22px; left: 50%; transform: translateX(-50%); font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; font-weight: 600; white-space: nowrap; }
+  .bar-marker.low { color: var(--accent-2); }
+  .bar-marker.high { color: var(--accent-3); }
+  .bar-marker.mid { color: var(--accent); }
+
+  /* ---------- Graph ---------- */
+  svg.graph-svg { width: 100%; height: 100%; max-width: 620px; }
+  .edge { stroke: var(--border); stroke-width: 2; }
+  .edge.walked { stroke: var(--accent-2); stroke-width: 2.5; }
+  .node-circle { fill: var(--surface-alt); stroke: var(--border); stroke-width: 2; }
+  .node-circle.visited { fill: rgba(110,155,122,0.22); stroke: var(--success); }
+  .node-circle.current { fill: rgba(140, 224, 88, 0.3); stroke: var(--accent); stroke-width: 3; }
+  .node-circle.queued { fill: rgba(95,168,160,0.22); stroke: var(--accent-2); }
+  .node-label { fill: var(--text); font-family: 'IBM Plex Mono', monospace; font-size: 13px; text-anchor: middle; dominant-baseline: central; }
+
+  .queue-state { margin-top: 12px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--text-dim); }
+  .queue-state .label { color: var(--text-dim); }
+  .queue-state .chip { display: inline-block; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 4px; padding: 2px 7px; margin-left: 6px; color: var(--text); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>ALGORITHM <span>ViSUALISER</span></h1>
+  </header>
+
+  <div class="body-row">
+    <nav class="sidebar" id="sidebar"></nav>
+
+    <main>
+      <div class="controls">
+        <button class="ctrl-btn" id="btnReset" title="Reset">⏮ Reset</button>
+        <button class="ctrl-btn" id="btnBack" title="Step back">◀ Step</button>
+        <button class="ctrl-btn primary" id="btnPlay" title="Play/Pause">▶ Play</button>
+        <button class="ctrl-btn" id="btnFwd" title="Step forward">Step ▶</button>
+        <button class="ctrl-btn" id="btnRandom" title="New random input">⟲ New data</button>
+        <div class="speed-wrap">
+          speed
+          <input type="range" id="speed" min="1" max="5" value="3">
+        </div>
+        <div class="target-wrap" id="targetWrap" style="display:none">
+          <span id="targetLabel">target</span>
+          <input type="number" id="targetInput">
+        </div>
+        <div class="step-counter" id="stepCounter">step 0 / 0</div>
+      </div>
+
+      <div class="stage" id="stage"></div>
+
+      <div class="trace">
+        <div class="pseudocode" id="pseudocode"></div>
+        <div class="info">
+          <div class="desc" id="desc">Select an algorithm from the left to begin.</div>
+          <div class="legend" id="legend"></div>
+          <div class="queue-state" id="extraState"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+/* ===================== Utility ===================== */
+function randomArray(n = 8, min = 4, max = 60) {
+  const arr = [];
+  for (let i = 0; i < n; i++) arr.push(Math.floor(Math.random() * (max - min + 1)) + min);
+  return arr;
+}
+function sortedRandomArray(n = 8, min = 4, max = 60) {
+  return randomArray(n, min, max).sort((a, b) => a - b);
+}
+function cloneArr(a) { return a.slice(); }
+
+/* ===================== Step generators ===================== */
+// Each step: { array, roles: {index: roleClass}, line, desc, markers: {index: 'low'|'high'|'mid'}, extra }
+
+function genBubble(arr) {
+  const a = cloneArr(arr);
+  const steps = [];
+  const n = a.length;
+  let passNum = 0;
+  steps.push(mkArrStep(a, {}, 0, "Starting array.", {}));
+  let swappedAny = true;
+  while (swappedAny) {
+    swappedAny = false;
+    passNum++;
+    for (let i = 0; i < n - passNum; i++) {
+      steps.push(mkArrStep(a, { [i]: 'compare', [i + 1]: 'compare' }, 1,
+        `Pass ${passNum}: comparing index ${i} (${a[i]}) and index ${i + 1} (${a[i + 1]}).`));
+      if (a[i] > a[i + 1]) {
+        [a[i], a[i + 1]] = [a[i + 1], a[i]];
+        swappedAny = true;
+        steps.push(mkArrStep(a, { [i]: 'swap', [i + 1]: 'swap' }, 2,
+          `${a[i+1]} > ${a[i]} → swapped positions ${i} and ${i + 1}.`));
+      }
+    }
+  }
+  steps.push(mkArrStep(a, allSorted(a), 3, "Array fully sorted."));
+  return steps;
+}
+
+function genMerge(arr) {
+  const a = cloneArr(arr);
+  const steps = [];
+  steps.push(mkArrStep(a, {}, 0, "Starting array."));
+
+  function sort(l, r) {
+    if (l >= r) return;
+    const mid = Math.floor((l + r) / 2);
+    steps.push(mkArrStep(a, rangeRoles(l, r, 'active'), 1,
+      `Splitting range [${l}..${r}] at mid=${mid}.`));
+    sort(l, mid);
+    sort(mid + 1, r);
+    merge(l, mid, r);
+  }
+  function merge(l, mid, r) {
+    const left = a.slice(l, mid + 1), right = a.slice(mid + 1, r + 1);
+    let i = 0, j = 0, k = l;
+    steps.push(mkArrStep(a, rangeRoles(l, r, 'compare'), 2,
+      `Merging [${l}..${mid}] and [${mid + 1}..${r}].`));
+    while (i < left.length && j < right.length) {
+      a[k] = (left[i] <= right[j]) ? left[i++] : right[j++];
+      steps.push(mkArrStep(a, { [k]: 'active' }, 3, `Placed ${a[k]} at index ${k}.`));
+      k++;
+    }
+    while (i < left.length) { a[k] = left[i++]; steps.push(mkArrStep(a, { [k]: 'active' }, 3, `Placed ${a[k]} at index ${k}.`)); k++; }
+    while (j < right.length) { a[k] = right[j++]; steps.push(mkArrStep(a, { [k]: 'active' }, 3, `Placed ${a[k]} at index ${k}.`)); k++; }
+    steps.push(mkArrStep(a, rangeRoles(l, r, 'sorted'), 4, `Range [${l}..${r}] merged and sorted.`));
+  }
+  sort(0, a.length - 1);
+  steps.push(mkArrStep(a, allSorted(a), 4, "Array fully sorted."));
+  return steps;
+}
+
+function genQuick(arr) {
+  const a = cloneArr(arr);
+  const steps = [];
+  steps.push(mkArrStep(a, {}, 0, "Starting array."));
+
+  function sort(low, high) {
+    if (low >= high) return;
+    const pivot = a[high];
+    steps.push(mkArrStep(a, { [high]: 'active' }, 1, `Partitioning [${low}..${high}], pivot = ${pivot}.`));
+    let i = low - 1;
+    for (let j = low; j < high; j++) {
+      steps.push(mkArrStep(a, { [j]: 'compare', [high]: 'active' }, 2,
+        `Comparing arr[${j}]=${a[j]} with pivot ${pivot}.`));
+      if (a[j] < pivot) {
+        i++;
+        [a[i], a[j]] = [a[j], a[i]];
+        steps.push(mkArrStep(a, { [i]: 'swap', [j]: 'swap' }, 3, `${a[j]} < pivot → swapped indices ${i} and ${j}.`));
+      }
+    }
+    [a[i + 1], a[high]] = [a[high], a[i + 1]];
+    steps.push(mkArrStep(a, { [i + 1]: 'sorted' }, 4, `Pivot settled at index ${i + 1}.`));
+    sort(low, i);
+    sort(i + 2, high);
+  }
+  sort(0, a.length - 1);
+  steps.push(mkArrStep(a, allSorted(a), 4, "Array fully sorted."));
+  return steps;
+}
+
+function genLinear(arr, target) {
+  const steps = [];
+  steps.push(mkArrStep(arr, {}, 0, `Searching for ${target}, left to right.`));
+  for (let i = 0; i < arr.length; i++) {
+    steps.push(mkArrStep(arr, { [i]: 'compare' }, 1, `Checking index ${i} (${arr[i]}).`));
+    if (arr[i] === target) {
+      steps.push(mkArrStep(arr, { [i]: 'sorted' }, 2, `Found ${target} at index ${i}.`));
+      return steps;
+    }
+  }
+  steps.push(mkArrStep(arr, {}, 3, `${target} not found in the array.`));
+  return steps;
+}
+
+function genBinary(arr, target) {
+  const steps = [];
+  let low = 0, high = arr.length - 1;
+  steps.push(mkArrStep(arr, {}, 0, `Searching sorted array for ${target}.`, { [low]: 'low', [high]: 'high' }));
+  while (low <= high) {
+    const mid = Math.floor((low + high) / 2);
+    steps.push(mkArrStep(arr, { [mid]: 'active' }, 1, `low=${low}, high=${high}, mid=${mid} (${arr[mid]}).`,
+      { [low]: 'low', [high]: 'high', [mid]: 'mid' }));
+    if (arr[mid] === target) {
+      steps.push(mkArrStep(arr, { [mid]: 'sorted' }, 2, `Found ${target} at index ${mid}.`));
+      return steps;
+    } else if (arr[mid] < target) {
+      steps.push(mkArrStep(arr, { [mid]: 'compare' }, 3, `${arr[mid]} < ${target} → search right half.`));
+      low = mid + 1;
+    } else {
+      steps.push(mkArrStep(arr, { [mid]: 'compare' }, 4, `${arr[mid]} > ${target} → search left half.`));
+      high = mid - 1;
+    }
+  }
+  steps.push(mkArrStep(arr, {}, 5, `${target} not found.`));
+  return steps;
+}
+
+function genSlidingWindow(arr, k) {
+  const steps = [];
+  let windowSum = 0;
+  for (let i = 0; i < k; i++) windowSum += arr[i];
+  let maxSum = windowSum;
+  steps.push(mkArrStep(arr, rangeRoles(0, k - 1, 'active'), 0, `Initial window [0..${k - 1}], sum = ${windowSum}.`));
+  for (let end = k; end < arr.length; end++) {
+    const start = end - k;
+    windowSum += arr[end] - arr[start];
+    maxSum = Math.max(maxSum, windowSum);
+    steps.push(mkArrStep(arr, rangeRoles(start + 1, end, 'active'), 1,
+      `Slide: drop arr[${start}]=${arr[start]}, add arr[${end}]=${arr[end]} → sum = ${windowSum}.`));
+  }
+  steps.push(mkArrStep(arr, {}, 2, `Max window sum = ${maxSum}.`));
+  return steps;
+}
+
+function genTwoPointer(arr, target) {
+  const steps = [];
+  let left = 0, right = arr.length - 1;
+  steps.push(mkArrStep(arr, {}, 0, `Looking for a pair summing to ${target}.`, { [left]: 'low', [right]: 'high' }));
+  while (left < right) {
+    const sum = arr[left] + arr[right];
+    steps.push(mkArrStep(arr, { [left]: 'active', [right]: 'active' }, 1,
+      `left=${left} (${arr[left]}), right=${right} (${arr[right]}), sum=${sum}.`, { [left]: 'low', [right]: 'high' }));
+    if (sum === target) {
+      steps.push(mkArrStep(arr, { [left]: 'sorted', [right]: 'sorted' }, 2, `Found pair: ${arr[left]} + ${arr[right]} = ${target}.`));
+      return steps;
+    } else if (sum < target) {
+      steps.push(mkArrStep(arr, {}, 3, `Sum too small → move left pointer right.`));
+      left++;
+    } else {
+      steps.push(mkArrStep(arr, {}, 4, `Sum too large → move right pointer left.`));
+      right--;
+    }
+  }
+  steps.push(mkArrStep(arr, {}, 5, `No pair found.`));
+  return steps;
+}
+
+function mkArrStep(arr, roles, line, desc, markers = {}) {
+  return { type: 'array', array: cloneArr(arr), roles, line, desc, markers };
+}
+function rangeRoles(l, r, role) {
+  const roles = {};
+  for (let i = l; i <= r; i++) roles[i] = role;
+  return roles;
+}
+function allSorted(a) {
+  const roles = {};
+  for (let i = 0; i < a.length; i++) roles[i] = 'sorted';
+  return roles;
+}
+
+/* ---- Graph generators ---- */
+const SAMPLE_GRAPH = {
+  nodes: [0, 1, 2, 3, 4, 5],
+  edges: [[0,1],[0,2],[1,3],[2,4],[3,5],[4,5]],
+  positions: { 0:[300,40], 1:[150,150], 2:[450,150], 3:[150,280], 4:[450,280], 5:[300,380] }
+};
+function adjacency(graph) {
+  const adj = {};
+  graph.nodes.forEach(n => adj[n] = []);
+  graph.edges.forEach(([a,b]) => { adj[a].push(b); adj[b].push(a); });
+  return adj;
+}
+
+function genBFS(graph, start) {
+  const adj = adjacency(graph);
+  const visited = new Set([start]);
+  const queue = [start];
+  const walked = [];
+  const steps = [];
+  steps.push(mkGraphStep(visited, start, [...queue], walked, 0, `Enqueue ${start}.`));
+  while (queue.length) {
+    const current = queue.shift();
+    steps.push(mkGraphStep(visited, current, [...queue], walked, 1, `Visit ${current}.`));
+    for (const nb of adj[current]) {
+      if (!visited.has(nb)) {
+        visited.add(nb);
+        queue.push(nb);
+        walked.push([current, nb]);
+        steps.push(mkGraphStep(visited, current, [...queue], walked, 2, `Enqueue ${nb} (parent ${current}).`));
+      }
+    }
+  }
+  steps.push(mkGraphStep(visited, null, [], walked, 3, "BFS complete — all reachable nodes visited."));
+  return steps;
+}
+
+function genDFS(graph, start) {
+  const adj = adjacency(graph);
+  const visited = new Set();
+  const walked = [];
+  const steps = [];
+  function visit(node) {
+    visited.add(node);
+    steps.push(mkGraphStep(visited, node, [], walked, 0, `Visit ${node}.`));
+    for (const nb of adj[node]) {
+      if (!visited.has(nb)) {
+        walked.push([node, nb]);
+        steps.push(mkGraphStep(visited, node, [], walked, 1, `Descend from ${node} to ${nb}.`));
+        visit(nb);
+      }
+    }
+  }
+  visit(start);
+  steps.push(mkGraphStep(visited, null, [], walked, 2, "DFS complete — all reachable nodes visited."));
+  return steps;
+}
+function mkGraphStep(visited, current, queue, walked, line, desc) {
+  return { type: 'graph', visited: new Set(visited), current, queue: [...queue], walked: walked.map(w => w.slice()), line, desc };
+}
+
+/* ===================== Algorithm registry ===================== */
+const ALGORITHMS = {
+  bubble: {
+    category: 'Sorting', label: 'Bubble Sort', complexity: 'O(n²)', type: 'array',
+    pseudocode: [
+      'start with unsorted array',
+      'compare arr[i], arr[i+1]',
+      'if out of order: swap',
+      'repeat until no swaps'
+    ],
+    legend: [['compare','Comparing'],['swap','Swapped'],['sorted','Sorted']],
+    setup: (state) => { state.array = state.array || randomArray(8); },
+    generate: (state) => genBubble(state.array)
+  },
+  merge: {
+    category: 'Sorting', label: 'Merge Sort', complexity: 'O(n log n)', type: 'array',
+    pseudocode: [
+      'start with unsorted array',
+      'split range in half recursively',
+      'merge two sorted halves',
+      'place next smallest element',
+      'range is now sorted'
+    ],
+    legend: [['active','In focus'],['compare','Merging'],['sorted','Range sorted']],
+    setup: (state) => { state.array = state.array || randomArray(8); },
+    generate: (state) => genMerge(state.array)
+  },
+  quick: {
+    category: 'Sorting', label: 'Quick Sort', complexity: 'O(n log n) avg', type: 'array',
+    pseudocode: [
+      'start with unsorted array',
+      'choose last element as pivot',
+      'compare arr[j] with pivot',
+      'if smaller: swap into place',
+      'pivot settled, recurse both sides'
+    ],
+    legend: [['active','Pivot'],['compare','Comparing'],['swap','Swapped'],['sorted','Pivot settled']],
+    setup: (state) => { state.array = state.array || randomArray(8); },
+    generate: (state) => genQuick(state.array)
+  },
+  linear: {
+    category: 'Searching', label: 'Linear Search', complexity: 'O(n)', type: 'array', needsTarget: true, targetLabel: 'target',
+    pseudocode: [
+      'start at index 0',
+      'check current index',
+      'match found, return index',
+      'reached end, not found'
+    ],
+    legend: [['compare','Checking'],['sorted','Found']],
+    setup: (state) => { state.array = state.array || randomArray(8); state.target = state.target ?? state.array[Math.floor(Math.random()*state.array.length)]; },
+    generate: (state) => genLinear(state.array, state.target)
+  },
+  binary: {
+    category: 'Searching', label: 'Binary Search', complexity: 'O(log n)', type: 'array', needsTarget: true, targetLabel: 'target', requiresSorted: true,
+    pseudocode: [
+      'low = 0, high = n-1',
+      'mid = (low + high) / 2',
+      'match found, return mid',
+      'value < target → search right',
+      'value > target → search left',
+      'low > high, not found'
+    ],
+    legend: [['active','mid'],['compare','Eliminated'],['sorted','Found']],
+    setup: (state) => { state.array = state.array || sortedRandomArray(9); state.target = state.target ?? state.array[Math.floor(Math.random()*state.array.length)]; },
+    generate: (state) => genBinary(state.array, state.target)
+  },
+  sliding: {
+    category: 'Patterns', label: 'Sliding Window', complexity: 'O(n)', type: 'array',
+    pseudocode: [
+      'sum first k elements = window',
+      'slide: drop left, add right',
+      'max window sum found'
+    ],
+    legend: [['active','Current window']],
+    setup: (state) => { state.array = state.array || randomArray(9); state.k = 3; },
+    generate: (state) => genSlidingWindow(state.array, state.k)
+  },
+  twopointer: {
+    category: 'Patterns', label: 'Two Pointer', complexity: 'O(n)', type: 'array', needsTarget: true, targetLabel: 'pair sum', requiresSorted: true,
+    pseudocode: [
+      'left = 0, right = n-1',
+      'sum = arr[left] + arr[right]',
+      'match found, return pair',
+      'sum too small → left++',
+      'sum too large → right--',
+      'pointers crossed, no pair'
+    ],
+    legend: [['low','left ptr'],['high','right ptr'],['sorted','Match']],
+    setup: (state) => {
+      state.array = state.array || sortedRandomArray(8);
+      state.target = state.target ?? (state.array[1] + state.array[state.array.length - 2]);
+    },
+    generate: (state) => genTwoPointer(state.array, state.target)
+  },
+  bfs: {
+    category: 'Graphs', label: 'Breadth-First Search', complexity: 'O(V + E)', type: 'graph',
+    pseudocode: [
+      'enqueue start node',
+      'visit front of queue',
+      'enqueue unvisited neighbors',
+      'traversal complete'
+    ],
+    legend: [['current','Visiting'],['queued','Queued'],['visited','Visited']],
+    setup: () => {},
+    generate: () => genBFS(SAMPLE_GRAPH, 0)
+  },
+  dfs: {
+    category: 'Graphs', label: 'Depth-First Search', complexity: 'O(V + E)', type: 'graph',
+    pseudocode: [
+      'visit current node',
+      'descend into unvisited neighbor',
+      'traversal complete'
+    ],
+    legend: [['current','Visiting'],['visited','Visited']],
+    setup: () => {},
+    generate: () => genDFS(SAMPLE_GRAPH, 0)
+  }
+};
+
+/* ===================== App state ===================== */
+let currentKey = null;
+let steps = [];
+let stepIndex = 0;
+let playing = false;
+let timer = null;
+const algoState = {}; // per-algorithm persisted input state (array/target)
+
+/* ===================== Sidebar ===================== */
+const sidebar = document.getElementById('sidebar');
+const categories = ['Sorting', 'Searching', 'Patterns', 'Graphs'];
+categories.forEach(cat => {
+  const label = document.createElement('div');
+  label.className = 'cat-label';
+  label.textContent = cat;
+  sidebar.appendChild(label);
+  Object.entries(ALGORITHMS).forEach(([key, algo]) => {
+    if (algo.category !== cat) return;
+    const btn = document.createElement('button');
+    btn.className = 'algo-btn';
+    btn.id = 'nav-' + key;
+    btn.innerHTML = algo.label + '<span class="complexity">' + algo.complexity + '</span>';
+    btn.onclick = () => selectAlgorithm(key);
+    sidebar.appendChild(btn);
+  });
+});
+
+/* ===================== Controls wiring ===================== */
+document.getElementById('btnPlay').onclick = togglePlay;
+document.getElementById('btnFwd').onclick = () => { pause(); stepForward(); };
+document.getElementById('btnBack').onclick = () => { pause(); stepBackward(); };
+document.getElementById('btnReset').onclick = () => { pause(); stepIndex = 0; render(); };
+document.getElementById('btnRandom').onclick = () => {
+  pause();
+  const algo = ALGORITHMS[currentKey];
+  algoState[currentKey] = {};
+  algo.setup(algoState[currentKey]);
+  rebuildSteps();
+};
+document.getElementById('targetInput').onchange = (e) => {
+  const val = parseInt(e.target.value, 10);
+  if (!isNaN(val)) {
+    algoState[currentKey].target = val;
+    pause();
+    rebuildSteps();
+  }
+};
+
+function selectAlgorithm(key) {
+  pause();
+  currentKey = key;
+  document.querySelectorAll('.algo-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('nav-' + key).classList.add('active');
+
+  const algo = ALGORITHMS[key];
+  if (!algoState[key]) algoState[key] = {};
+  algo.setup(algoState[key]);
+
+  const targetWrap = document.getElementById('targetWrap');
+  if (algo.needsTarget) {
+    targetWrap.style.display = 'flex';
+    document.getElementById('targetLabel').textContent = algo.targetLabel;
+    document.getElementById('targetInput').value = algoState[key].target;
+  } else {
+    targetWrap.style.display = 'none';
+  }
+
+  renderPseudocode(algo.pseudocode);
+  renderLegend(algo.legend);
+  rebuildSteps();
+}
+
+function rebuildSteps() {
+  const algo = ALGORITHMS[currentKey];
+  steps = algo.generate(algoState[currentKey]);
+  stepIndex = 0;
+  render();
+}
+
+/* ===================== Playback ===================== */
+function togglePlay() {
+  if (playing) pause(); else play();
+}
+function play() {
+  if (stepIndex >= steps.length - 1) stepIndex = 0;
+  playing = true;
+  document.getElementById('btnPlay').innerHTML = '⏸ Pause';
+  const speed = 6 - parseInt(document.getElementById('speed').value, 10);
+  timer = setInterval(() => {
+    if (stepIndex >= steps.length - 1) { pause(); return; }
+    stepIndex++;
+    render();
+  }, speed * 320);
+}
+function pause() {
+  playing = false;
+  document.getElementById('btnPlay').innerHTML = '▶ Play';
+  clearInterval(timer);
+}
+function stepForward() { if (stepIndex < steps.length - 1) { stepIndex++; render(); } }
+function stepBackward() { if (stepIndex > 0) { stepIndex--; render(); } }
+
+/* ===================== Rendering ===================== */
+function renderPseudocode(lines) {
+  const el = document.getElementById('pseudocode');
+  el.innerHTML = lines.map((l, i) => `<div class="pc-line" id="pc-${i}">${i + 1}.  ${escapeHtml(l)}</div>`).join('');
+}
+function renderLegend(items) {
+  const el = document.getElementById('legend');
+  const colorMap = { compare: 'var(--accent-2)', swap: 'var(--accent-3)', active: 'var(--accent)', sorted: 'var(--success)', current: 'var(--accent)', queued: 'var(--accent-2)', visited: 'var(--success)', low: 'var(--accent-2)', high: 'var(--accent-3)' };
+  el.innerHTML = items.map(([cls, label]) =>
+    `<span><span class="dot" style="background:${colorMap[cls] || 'var(--text-dim)'}"></span>${label}</span>`
+  ).join('');
+}
+function escapeHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+
+function render() {
+  if (!steps.length) return;
+  const step = steps[stepIndex];
+  document.getElementById('stepCounter').textContent = `step ${stepIndex + 1} / ${steps.length}`;
+  document.getElementById('btnBack').disabled = stepIndex === 0;
+  document.getElementById('btnFwd').disabled = stepIndex === steps.length - 1;
+
+  document.querySelectorAll('.pc-line').forEach(el => el.classList.remove('active'));
+  const activeLine = document.getElementById('pc-' + step.line);
+  if (activeLine) activeLine.classList.add('active');
+
+  document.getElementById('desc').innerHTML = step.desc;
+
+  if (step.type === 'array') renderArrayStage(step);
+  else renderGraphStage(step);
+}
+
+function renderArrayStage(step) {
+  const stage = document.getElementById('stage');
+  const max = Math.max(...step.array, 1);
+  const bars = step.array.map((val, i) => {
+    const role = step.roles[i];
+    const marker = step.markers[i];
+    const heightPct = 18 + (val / max) * 78;
+    return `<div class="bar-col">
+        ${marker ? `<div class="bar" style="height:${heightPct}%"><span class="bar-marker ${marker}">${marker === 'low' ? 'L' : marker === 'high' ? 'R' : 'M'}</span></div>` : `<div class="bar ${role || ''}" style="height:${heightPct}%"></div>`}
+        <span class="bar-idx">${i}</span>
+      </div>`;
+  }).join('');
+  // markers need role class too if present alongside role — merge
+  stage.innerHTML = `<div class="bars">${step.array.map((val, i) => {
+    const role = step.roles[i] || '';
+    const marker = step.markers[i];
+    const heightPct = 18 + (val / max) * 78;
+    return `<div class="bar-col">
+        <span class="bar-val">${val}</span>
+        <div class="bar ${role}" style="height:${heightPct}%">${marker ? `<span class="bar-marker ${marker}">${marker === 'low' ? 'L' : marker === 'high' ? 'R' : 'M'}</span>` : ''}</div>
+        <span class="bar-idx">${i}</span>
+      </div>`;
+  }).join('')}</div>`;
+  document.getElementById('extraState').innerHTML = '';
+}
+
+function renderGraphStage(step) {
+  const stage = document.getElementById('stage');
+  const g = SAMPLE_GRAPH;
+  const edgeLines = g.edges.map(([a, b]) => {
+    const walked = step.walked.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+    const [x1, y1] = g.positions[a], [x2, y2] = g.positions[b];
+    return `<line class="edge ${walked ? 'walked' : ''}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" />`;
+  }).join('');
+  const nodeCircles = g.nodes.map(n => {
+    const [x, y] = g.positions[n];
+    let cls = '';
+    if (step.current === n) cls = 'current';
+    else if (step.queue.includes(n)) cls = 'queued';
+    else if (step.visited.has(n)) cls = 'visited';
+    return `<circle class="node-circle ${cls}" cx="${x}" cy="${y}" r="26" />
+            <text class="node-label" x="${x}" y="${y}">${n}</text>`;
+  }).join('');
+  stage.innerHTML = `<svg class="graph-svg" viewBox="0 0 600 420">${edgeLines}${nodeCircles}</svg>`;
+  document.getElementById('extraState').innerHTML =
+    `<span class="label">queue:</span> ${step.queue.length ? step.queue.map(q => `<span class="chip">${q}</span>`).join('') : '<span class="chip">empty</span>'}`;
+}
+
+/* ===================== Boot ===================== */
+selectAlgorithm('bubble');
+</script>
+</body>
+</html>
